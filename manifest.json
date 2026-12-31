@@ -1,0 +1,21 @@
+{
+  "name": "حسابات إلكترو ميكانيكال",
+  "short_name": "الحسابات",
+  "description": "دفتر حسابات محل الصيانة - ELECTRO MECHANICAL COMPANY",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a141c",
+  "theme_color": "#0a141c",
+  "icons": [
+    {
+      "src": "./logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
