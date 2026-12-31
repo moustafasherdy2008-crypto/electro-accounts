@@ -191,8 +191,16 @@
   .mstat .v.good{color:var(--good)}
   .mstat .v.bad{color:var(--bad)}
   .mstat .sub{display:block; font-size:10.5px; color:var(--muted); margin-top:3px;}
-  .mstat.paid{grid-column:1/-1; background:linear-gradient(180deg,#eaf7fb,#dff1f7); border-color:#bfe0ea;}
+  .mstat.rent{grid-column:1/-1;}
+  .mstat.paid{background:linear-gradient(180deg,#eaf7fb,#dff1f7); border-color:#bfe0ea;}
   .mstat.paid .v{color:var(--accent)}
+  .mstat.rent .rentInput{display:block; width:100%; min-width:0; padding:0; border:0; border-bottom:1px solid transparent;
+    border-radius:0; background:transparent; color:var(--ink); font-family:inherit; font-size:17px; font-weight:800;
+    font-variant-numeric:tabular-nums; direction:ltr; text-align:right;}
+  .mstat.rent .rentInput:focus{outline:none; border-bottom-color:var(--accent2);}
+  .mstat.net{background:linear-gradient(180deg,#eafaf1,#ddf4e6); border-color:#bfe6cf;}
+  .mstat.net .v{color:var(--good)}
+  .mstat.net .v.bad{color:var(--bad)}
   .mcols{display:none}
   .mday{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px 8px; padding:11px 10px;
     border-bottom:1px solid var(--line); align-items:end;}
@@ -220,7 +228,7 @@
     .tabs{padding:12px 14px}
     .tab{font-size:15px}
     .mstats{grid-template-columns:repeat(4,minmax(0,1fr)); padding:14px}
-    .mstat.paid{grid-column:auto}
+    .mstat.paid,.mstat.net{grid-column:span 2}
     .mcols{display:grid; grid-template-columns:1.7fr 1.2fr .8fr .8fr .8fr .8fr 36px;
       padding:9px 10px; background:#f3efe4; border-bottom:1px solid var(--line);
       font-size:12px; font-weight:700; color:#5c6b78;}
@@ -326,7 +334,9 @@
       <div class="mstat"><span class="k">المستلزمات</span><span class="v" id="mMat">0</span></div>
       <div class="mstat"><span class="k">الكسب</span><span class="v good" id="mProf">0</span></div>
       <div class="mstat"><span class="k">الباقي على العملاء</span><span class="v" id="mRem">0</span></div>
+      <div class="mstat rent"><label class="k" for="mRent">إيجار المحل</label><input class="rentInput" id="mRent" type="text" inputmode="decimal" autocomplete="off" value="4000.5" aria-label="إيجار المحل بالجنيه"></div>
       <div class="mstat paid"><span class="k">الفلوس اللي دخلت فعلاً</span><span class="v" id="mPaid">0</span><span class="sub">الإيصالات − الباقي</span></div>
+      <div class="mstat net"><span class="k">الصافي بعد الإيجار</span><span class="v" id="mNet">0</span><span class="sub">الكسب − الإيجار</span></div>
     </div>
 
     <div class="mcols">
@@ -376,7 +386,7 @@
 
   var KEY = 'em_ledger_v1';
   var CURKEY = 'em_ledger_current';
-  var store = { days: {} };
+  var store = { days: {}, monthRent: {} };
   var curDate = null;
   var saveTimer = null;
   var pendingDel = null;
@@ -441,8 +451,9 @@
         var p = JSON.parse(raw);
         if (p && p.days && typeof p.days === 'object') store = p;
       }
-    } catch (e) { store = { days: {} }; }
+    } catch (e) { store = { days: {}, monthRent: {} }; }
     if (!store.days) store.days = {};
+    if (!store.monthRent || typeof store.monthRent !== 'object' || Array.isArray(store.monthRent)) store.monthRent = {};
   }
   function saveStore() {
     try {
@@ -804,6 +815,7 @@
   var tabMonthEl = document.getElementById('tabMonth');
   var monthPickEl = document.getElementById('monthPick');
   var monthLabelEl = document.getElementById('monthLabel');
+  var monthRentEl = document.getElementById('mRent');
   var mDaysEl = document.getElementById('mDays');
   var addBarEl = document.querySelector('.addbar');
   var curMonthStr = null;
@@ -875,6 +887,13 @@
     profEl.className = s.prof < 0 ? 'v bad' : 'v good';
     document.getElementById('mRem').textContent = fmt(s.rem);
     document.getElementById('mPaid').textContent = fmt(s.paid);
+    var rent = Object.prototype.hasOwnProperty.call(store.monthRent, curMonthStr)
+      ? num(store.monthRent[curMonthStr]) : 4000.5;
+    monthRentEl.value = String(rent);
+    var net = s.prof - rent;
+    var netEl = document.getElementById('mNet');
+    netEl.textContent = fmt(net);
+    netEl.className = net < 0 ? 'v bad' : 'v good';
 
     document.getElementById('mDayCount').textContent = s.days.length;
     document.getElementById('mDevTotal').textContent = s.devices;
@@ -944,6 +963,17 @@
   monthPickEl.addEventListener('change', function () {
     if (/^\d{4}-\d{2}$/.test(monthPickEl.value)) setMonth(monthPickEl.value);
   });
+  monthRentEl.addEventListener('input', function () {
+    var cleaned = cleanNum(monthRentEl.value.replace(/\u066b/g, '.'));
+    if (cleaned !== monthRentEl.value) monthRentEl.value = cleaned;
+    store.monthRent[curMonthStr] = num(cleaned);
+    var currentProfit = monthStats(curMonthStr).prof;
+    var net = currentProfit - num(cleaned);
+    var netEl = document.getElementById('mNet');
+    netEl.textContent = fmt(net);
+    netEl.className = net < 0 ? 'v bad' : 'v good';
+    saveSoon();
+  });
 
   /* ---------------- boot ---------------- */
   loadStore();
@@ -973,3 +1003,4 @@
 </script>
 </body>
 </html>
+
