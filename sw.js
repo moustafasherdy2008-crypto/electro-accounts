@@ -5,7 +5,7 @@
   without written permission. See LICENSE.
 */
 /* Electro Mechanical accounts app — offline service worker */
-const CACHE = 'em-ledger-v3';
+const CACHE = 'em-ledger-v4';
 const ASSETS = ['./', './index.html', './manifest.json', './logo.png'];
 
 self.addEventListener('install', (e) => {

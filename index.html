@@ -334,7 +334,7 @@
       <div class="mstat"><span class="k">المستلزمات</span><span class="v" id="mMat">0</span></div>
       <div class="mstat"><span class="k">الكسب</span><span class="v good" id="mProf">0</span></div>
       <div class="mstat"><span class="k">الباقي على العملاء</span><span class="v" id="mRem">0</span></div>
-      <div class="mstat rent"><label class="k" for="mRent">إيجار المحل</label><input class="rentInput" id="mRent" type="text" inputmode="decimal" autocomplete="off" value="4000.5" aria-label="إيجار المحل بالجنيه"></div>
+      <div class="mstat rent"><label class="k" for="mRent">إيجار المحل</label><input class="rentInput" id="mRent" type="text" inputmode="decimal" autocomplete="off" value="4500" aria-label="إيجار المحل بالجنيه"></div>
       <div class="mstat paid"><span class="k">الفلوس اللي دخلت فعلاً</span><span class="v" id="mPaid">0</span><span class="sub">الإيصالات − الباقي</span></div>
       <div class="mstat net"><span class="k">الصافي بعد الإيجار</span><span class="v" id="mNet">0</span><span class="sub">الكسب − الإيجار</span></div>
     </div>
@@ -888,7 +888,7 @@
     document.getElementById('mRem').textContent = fmt(s.rem);
     document.getElementById('mPaid').textContent = fmt(s.paid);
     var rent = Object.prototype.hasOwnProperty.call(store.monthRent, curMonthStr)
-      ? num(store.monthRent[curMonthStr]) : 4000.5;
+      ? num(store.monthRent[curMonthStr]) : 4500;
     monthRentEl.value = String(rent);
     var net = s.prof - rent;
     var netEl = document.getElementById('mNet');
