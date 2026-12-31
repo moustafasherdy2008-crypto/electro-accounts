@@ -41,3 +41,9 @@ redistributed without written permission. See [LICENSE](LICENSE).
 ---
 
 created by mostafa sherdy
+
+## نسخة الأندرويد (APK)
+
+- التحميل: <https://github.com/moustafasherdy2008-crypto/electro-accounts/releases/download/v1.0/electro-accounts-1.0.apk>
+- التثبيت: افتح الملف على الموبايل ← «تثبيت» ← لو ظهر تحذير «تثبيت من مصدر غير معروف» اسمح به.
+- بيحتاج إنترنت أول مرة عشان يفتح الصفحة، وبعدها بيفتح من الكاش.
