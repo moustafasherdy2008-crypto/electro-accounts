@@ -1,0 +1,723 @@
+<!--
+  ELECTRO MECHANICAL - accounts ledger app (دفتر حسابات المحل)
+  Copyright (c) 2026 Mostafa Sherdy. All rights reserved.
+  Proprietary software: the code and design may not be copied, modified or
+  redistributed without written permission. See LICENSE.
+  created by mostafa sherdy
+-->
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حسابات إلكترو ميكانيكال</title>
+<meta name="theme-color" content="#0a141c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="الحسابات">
+<meta name="description" content="دفتر حسابات محل الصيانة - ELECTRO MECHANICAL COMPANY">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./logo.png">
+<link rel="icon" href="./logo.png">
+<style>
+  :root{
+    --bg:#0a141c; --paper:#fdfcf8; --line:#e4dfd2; --ink:#152029;
+    --muted:#7a8691; --accent:#0b7d93; --accent2:#38bdf8; --gold:#c9a45c;
+    --good:#0f7a4a; --bad:#c0392b; --radius:12px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"SF Arabic","Geeza Pro","Segoe UI",Tahoma,"Noto Naskh Arabic",system-ui,sans-serif;
+    background:radial-gradient(1100px 520px at 50% -8%, #17313f 0%, var(--bg) 62%) fixed, var(--bg);
+    color:var(--ink); min-height:100vh; -webkit-text-size-adjust:100%;
+  }
+  /* ---------- splash ---------- */
+  #splash{
+    position:fixed; inset:0; z-index:100; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:24px;
+    background:radial-gradient(circle at 50% 42%, #142330 0%, #060b10 72%);
+    transition:opacity .45s ease, transform .45s ease;
+  }
+  #splash img{width:min(62vw,250px); height:auto; border-radius:50%;
+    filter:drop-shadow(0 14px 44px rgba(56,189,248,.28));}
+  #splash .splash-credit{color:var(--gold); font-size:13px; letter-spacing:.08em; font-weight:600;}
+  #splash.hide{opacity:0; transform:scale(1.05); pointer-events:none;}
+  /* ---------- shell ---------- */
+  .topbar{display:flex; align-items:center; gap:12px; padding:14px 16px 4px; max-width:1040px; margin:0 auto;}
+  .topbar .brand{width:46px; height:46px; border-radius:50%; box-shadow:0 4px 16px rgba(0,0,0,.5); flex:0 0 auto;}
+  .brandtext{min-width:0}
+  .brandtext .b1{color:#eaf6ff; font-size:13px; letter-spacing:.15em; font-weight:700; line-height:1.3;}
+  .brandtext .b2{color:#8fb3c4; font-size:12px; line-height:1.4;}
+  /* ---------- header dua ---------- */
+  .dua{
+    display:flex; align-items:center; justify-content:center; gap:14px;
+    max-width:1040px; margin:8px auto 0; padding:0 18px;
+  }
+  .dua-line{flex:1 1 auto; max-width:130px; height:1px;
+    background:linear-gradient(90deg, rgba(201,164,92,0), rgba(201,164,92,.6), rgba(201,164,92,0));}
+  .dua-text{
+    color:var(--gold); font-size:14px; font-weight:600; letter-spacing:.05em; white-space:nowrap;
+    text-shadow:0 0 20px rgba(201,164,92,.35);
+  }
+  .sheet{
+    background:var(--paper); max-width:1040px; margin:10px auto 130px;
+    border-radius:18px; box-shadow:0 18px 50px rgba(0,0,0,.45);
+    border:1px solid #22313c; overflow:hidden;
+  }
+  /* ---------- sheet head ---------- */
+  .sheethead{display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:10px 14px;
+    padding:12px 14px 12px; border-bottom:2px solid var(--ink);}
+  .headlabel{font-size:11px; letter-spacing:.12em; color:var(--muted); display:block;}
+  .datehead{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;}
+  .datenav{display:flex; align-items:center; gap:6px; min-width:0;}
+  input[type=date]{
+    flex:1 1 auto; min-width:0; width:100%;
+    font-family:inherit; font-size:15px; color:var(--ink); background:#fff;
+    border:1px solid #dcd6c6; border-radius:10px; padding:8px 8px; min-height:40px;
+  }
+  .iconbtn{width:40px; height:40px; flex:0 0 auto; border-radius:10px; border:1px solid #dcd6c6;
+    background:#fff; color:var(--accent); font-size:20px; line-height:1; cursor:pointer;}
+  .iconbtn:active{background:#eef4f6}
+  .ghostbtn{border:1px solid #dcd6c6; background:#fff; color:#54646f; font-family:inherit;
+    font-size:12.5px; border-radius:10px; padding:0 10px; height:40px; cursor:pointer;}
+  .datehead .ghostbtn{height:26px; font-size:11.5px; padding:0 9px; border-radius:8px;}
+  .datelabel{font-size:12px; color:var(--muted); margin-top:7px;}
+  .savestate{font-size:11px; color:#9aa7b1; margin-top:4px; transition:color .2s;}
+  .savestate.on{color:var(--good);}
+  .nobox{text-align:center}
+  #sheetNo{width:82px; text-align:center; font-family:inherit; font-size:17px; font-weight:800;
+    color:var(--ink); background:#fff; border:1px solid #dcd6c6; border-radius:10px;
+    padding:8px 6px; min-height:40px;}
+  /* ---------- columns legend (wide screens) ---------- */
+  .cols{display:none; gap:0 10px; padding:9px 10px; background:#f3efe4;
+    border-bottom:1px solid var(--line); font-size:12px; font-weight:700; color:#5c6b78;}
+  .cols > div{min-width:0}
+  /* ---------- rows ---------- */
+  #rows{display:block}
+  .row{
+    position:relative; display:grid; gap:8px 10px; padding:12px 10px;
+    border-bottom:1px solid var(--line); align-items:start;
+    grid-template-columns:repeat(4,1fr) 36px;
+    grid-template-areas:
+      "cust cust dev dev del"
+      "rec  mat  prof rem del";
+  }
+  .row:nth-child(even){background:#fcfbf6}
+  .cell{display:flex; flex-direction:column; gap:5px; min-width:0;}
+  .row > *{min-width:0;}
+  .cell.cust{grid-area:cust} .cell.dev{grid-area:dev}
+  .cell.rec{grid-area:rec}   .cell.mat{grid-area:mat}
+  .cell.prof{grid-area:prof} .cell.rem{grid-area:rem}
+  .lbl{font-size:10.5px; color:var(--muted); line-height:1;}
+  .in{
+    width:100%; min-width:0; min-height:44px; font-family:inherit; font-size:16px; color:var(--ink);
+    background:#fff; border:1px solid #dcd6c6; border-radius:10px; padding:8px 10px;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  .in:focus{outline:none; border-color:var(--accent2); box-shadow:0 0 0 3px rgba(56,189,248,.18);}
+  .in.num{text-align:center; font-weight:700; font-variant-numeric:tabular-nums;}
+  .in.name{font-weight:700;}
+  .in.phone{font-size:15px; color:#3b4a56; font-variant-numeric:tabular-nums;}
+  .nameline{display:flex; align-items:center; gap:6px;}
+  .rownum{flex:0 0 auto; width:23px; height:23px; border-radius:50%; background:#edf1f4;
+    color:#6b7b88; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center;}
+  .profit{
+    min-height:44px; display:flex; align-items:center; justify-content:center;
+    font-size:17px; font-weight:800; font-variant-numeric:tabular-nums;
+    background:linear-gradient(180deg,#eafaf1,#ddf4e6); color:var(--good);
+    border:1px solid #bfe6cf; border-radius:10px; padding:0 6px;
+  }
+  .profit.neg{background:#fdecea; color:var(--bad); border-color:#f3c6c1;}
+  .del{
+    grid-area:del; align-self:start; width:36px; height:44px; border-radius:10px;
+    border:1px solid #f0d7d4; background:#fff7f6; color:#c0392b; font-size:20px; line-height:1;
+    cursor:pointer; font-family:inherit; padding:0; transition:background .15s, color .15s;
+  }
+  .del.arm{background:var(--bad); color:#fff; border-color:var(--bad); font-size:10.5px; font-weight:700;}
+  /* ---------- totals ---------- */
+  .totals{background:#f6f2e7; border-top:2px solid var(--ink); border-bottom:none;}
+  .totals .cell{justify-content:center; gap:4px;}
+  .totals .totlabel{font-size:14px; font-weight:800; color:var(--ink);}
+  .totals .totcount{font-size:11.5px; color:var(--muted);}
+  .totals b{font-size:19px; font-weight:800; font-variant-numeric:tabular-nums; color:var(--ink); line-height:1.5;}
+  .totals .cell.prof b{color:var(--good);}
+  /* ---------- empty ---------- */
+  .empty{padding:36px 18px; text-align:center; color:var(--muted); font-size:13px; line-height:2;}
+  .empty b{color:#3b4a56}
+  /* ---------- add bar ---------- */
+  .addbar{
+    position:fixed; inset-inline:0; bottom:0; z-index:20; display:flex; justify-content:center;
+    padding:12px 14px calc(12px + env(safe-area-inset-bottom));
+    background:linear-gradient(180deg, rgba(10,20,28,0), rgba(10,20,28,.94) 42%);
+  }
+  #addBtn{
+    width:100%; max-width:520px; min-height:54px; border:none; border-radius:14px;
+    font-family:inherit; font-size:17px; font-weight:800; color:#fff; cursor:pointer;
+    background:linear-gradient(180deg,#12a4c0,#0b7d93);
+    box-shadow:0 10px 26px rgba(11,125,147,.45);
+  }
+  #addBtn:active{transform:translateY(1px)}
+  /* ---------- footer ---------- */
+  .foot{padding:0 16px 28px; text-align:center;}
+  .foot .credit{color:var(--gold); font-size:12.5px; font-weight:600; letter-spacing:.04em; margin-bottom:10px;}
+  .linkbtn{background:none; border:none; color:#8fb3c4; font-family:inherit; font-size:12px;
+    text-decoration:underline; padding:8px 10px; cursor:pointer;}
+  /* ---------- toast ---------- */
+  #toast{
+    position:fixed; bottom:88px; left:50%; transform:translate(-50%,16px); z-index:60;
+    background:#152029; color:#fff; font-size:13px; padding:11px 15px; border-radius:12px;
+    display:flex; align-items:center; gap:14px; opacity:0; pointer-events:none;
+    transition:opacity .22s, transform .22s; box-shadow:0 12px 30px rgba(0,0,0,.45);
+  }
+  #toast.show{opacity:1; transform:translate(-50%,0); pointer-events:auto;}
+  #toast button{background:none; border:none; color:#7fd7ef; font-family:inherit;
+    font-size:13px; font-weight:800; cursor:pointer; padding:0;}
+  /* ---------- wide screens: real ledger table ---------- */
+  @media (min-width:880px){
+    .sheethead{grid-template-columns:minmax(0,440px) auto; justify-content:space-between;}
+    .cols, .row{
+      grid-template-columns:1.7fr 1.2fr .8fr .8fr .8fr .8fr 36px;
+    }
+    .cols{display:grid}
+    .row{grid-template-areas:"cust dev rec mat prof rem del"; align-items:center; padding:9px 10px;}
+    .cell .lbl{display:none}
+    .row .cell.cust{gap:6px}
+  }
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <img src="./logo.png" alt="ELECTRO MECHANICAL COMPANY">
+  <div class="splash-credit">created by mostafa sherdy</div>
+</div>
+
+<header class="topbar">
+  <img class="brand" src="./logo.png" alt="">
+  <div class="brandtext">
+    <div class="b1">ELECTRO MECHANICAL</div>
+    <div class="b2">دفتر حسابات المحل</div>
+  </div>
+</header>
+
+<div class="dua">
+  <span class="dua-line"></span>
+  <span class="dua-text">لا تنس الصلاة على النبي</span>
+  <span class="dua-line"></span>
+</div>
+
+<main class="sheet">
+  <div class="sheethead">
+    <div class="datebox">
+      <div class="datehead">
+        <label class="headlabel" for="date">التاريخ</label>
+        <button class="ghostbtn" id="todayBtn" type="button">اليوم</button>
+      </div>
+      <div class="datenav">
+        <button class="iconbtn" id="prevDay" type="button" aria-label="اليوم السابق">›</button>
+        <input type="date" id="date">
+        <button class="iconbtn" id="nextDay" type="button" aria-label="اليوم التالي">‹</button>
+      </div>
+      <div class="datelabel" id="dateLabel"></div>
+      <div class="savestate" id="saveState">محفوظ على الجهاز</div>
+    </div>
+    <div class="nobox">
+      <label class="headlabel" for="sheetNo">No</label>
+      <input id="sheetNo" type="text" inputmode="numeric" value="1">
+    </div>
+  </div>
+
+  <div class="cols" id="cols">
+    <div>العميل</div>
+    <div>الجهاز</div>
+    <div>الإيصالة</div>
+    <div>المستلزمات</div>
+    <div>الكسب</div>
+    <div>الباقي</div>
+    <div></div>
+  </div>
+
+  <div id="rows"></div>
+
+  <div class="row totals">
+    <div class="cell cust">
+      <div class="totlabel">الإجمالي</div>
+    </div>
+    <div class="cell dev">
+      <div class="totcount"><span id="rowCount">0</span> سطر</div>
+    </div>
+    <div class="cell rec"><span class="lbl">الإيصالة</span><b id="sumRec">0</b></div>
+    <div class="cell mat"><span class="lbl">المستلزمات</span><b id="sumMat">0</b></div>
+    <div class="cell prof"><span class="lbl">الكسب</span><b id="sumProf">0</b></div>
+    <div class="cell rem"><span class="lbl">الباقي</span><b id="sumRem">0</b></div>
+  </div>
+</main>
+
+<div class="addbar">
+  <button id="addBtn" type="button">+ إضافة سطر جديد</button>
+</div>
+
+<footer class="foot">
+  <div class="credit">created by mostafa sherdy</div>
+  <div>
+    <button class="linkbtn" id="backupBtn" type="button">نسخة احتياطية</button>
+    <button class="linkbtn" id="restoreBtn" type="button">استعادة</button>
+    <input type="file" id="restoreFile" accept="application/json,.json" hidden>
+  </div>
+</footer>
+
+<div id="toast"><span id="toastMsg"></span><button id="toastBtn" type="button" hidden>تراجع</button></div>
+
+<datalist id="dlNames"></datalist>
+<datalist id="dlDevices"></datalist>
+
+<script>
+(function () {
+  'use strict';
+
+  var KEY = 'em_ledger_v1';
+  var CURKEY = 'em_ledger_current';
+  var store = { days: {} };
+  var curDate = null;
+  var saveTimer = null;
+  var pendingDel = null;
+  var lastDeleted = null;
+
+  var rowsEl = document.getElementById('rows');
+  var dateEl = document.getElementById('date');
+  var dateLabelEl = document.getElementById('dateLabel');
+  var sheetNoEl = document.getElementById('sheetNo');
+  var saveStateEl = document.getElementById('saveState');
+  var toastEl = document.getElementById('toast');
+  var toastMsg = document.getElementById('toastMsg');
+  var toastBtn = document.getElementById('toastBtn');
+
+  /* ---------------- helpers ---------------- */
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function dateStrOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function todayStr() { return dateStrOf(new Date()); }
+  function parseDate(s) {
+    var p = String(s).split('-');
+    return new Date(+p[0], (+p[1]) - 1, +p[2]);
+  }
+  function prettyDate(s) {
+    try {
+      return parseDate(s).toLocaleDateString('ar-EG-u-nu-latn',
+        { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    } catch (e) { return s; }
+  }
+  function toLatinDigits(s) {
+    return String(s).replace(/[\u0660-\u0669]/g, function (ch) {
+      return String(ch.charCodeAt(0) - 0x0660);
+    }).replace(/[\u06f0-\u06f9]/g, function (ch) {
+      return String(ch.charCodeAt(0) - 0x06f0);
+    });
+  }
+  function cleanNum(v) {
+    var s = toLatinDigits(v).replace(/[^\d.]/g, '');
+    var i = s.indexOf('.');
+    if (i >= 0) s = s.slice(0, i + 1) + s.slice(i + 1).replace(/\./g, '');
+    return s;
+  }
+  function num(v) {
+    var n = parseFloat(toLatinDigits(String(v == null ? '' : v)).replace(/[^\d.\-]/g, ''));
+    return isFinite(n) ? n : 0;
+  }
+  function fmt(n) {
+    if (!isFinite(n)) n = 0;
+    var r = Math.round(n * 100) / 100;
+    try {
+      return r.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    } catch (e) { return String(r); }
+  }
+  function uid() {
+    return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  /* ---------------- storage ---------------- */
+  function loadStore() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var p = JSON.parse(raw);
+        if (p && p.days && typeof p.days === 'object') store = p;
+      }
+    } catch (e) { store = { days: {} }; }
+    if (!store.days) store.days = {};
+  }
+  function saveStore() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(store));
+      saveStateEl.textContent = 'محفوظ على الجهاز';
+      saveStateEl.classList.remove('on');
+    } catch (e) {
+      saveStateEl.textContent = 'تعذّر الحفظ على الجهاز';
+    }
+  }
+  function saveSoon() {
+    saveStateEl.textContent = 'بيتحفظ…';
+    saveStateEl.classList.add('on');
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveStore, 300);
+  }
+  function getDay(dateStr) { return store.days[dateStr] || null; }
+  function ensureDay() {
+    var d = getDay(curDate);
+    if (!d) {
+      d = { no: nextSheetNo(), rows: [] };
+      store.days[curDate] = d;
+      saveStore();
+    }
+    return d;
+  }
+  function nextSheetNo() {
+    var n = 0;
+    for (var k in store.days) {
+      if (!Object.prototype.hasOwnProperty.call(store.days, k)) continue;
+      var v = parseInt(store.days[k].no, 10);
+      if (isFinite(v) && v > n) n = v;
+    }
+    return n + 1;
+  }
+
+  /* ---------------- toast ---------------- */
+  var toastTimer = null;
+  function toast(msg, actionLabel, actionFn) {
+    toastMsg.textContent = msg;
+    if (actionLabel) {
+      toastBtn.hidden = false;
+      toastBtn.textContent = actionLabel;
+      toastBtn.onclick = function () {
+        toastBtn.onclick = null;
+        hideToast();
+        actionFn();
+      };
+    } else {
+      toastBtn.hidden = true;
+      toastBtn.onclick = null;
+    }
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, actionLabel ? 6000 : 2600);
+  }
+  function hideToast() {
+    toastEl.classList.remove('show');
+    if (toastTimer) clearTimeout(toastTimer);
+  }
+
+  /* ---------------- rendering ---------------- */
+  function buildRowEl(row, idx) {
+    var el = document.createElement('div');
+    el.className = 'row';
+    el.dataset.id = row.id;
+    el.innerHTML =
+      '<div class="cell cust">' +
+        '<span class="lbl">العميل</span>' +
+        '<div class="nameline"><span class="rownum"></span>' +
+        '<input class="in name" type="text" placeholder="اسم العميل" autocomplete="off" enterkeyhint="next" list="dlNames"></div>' +
+        '<input class="in phone" type="tel" inputmode="tel" placeholder="رقم التليفون" autocomplete="off" enterkeyhint="next">' +
+      '</div>' +
+      '<div class="cell dev"><span class="lbl">الجهاز</span>' +
+        '<input class="in device" type="text" placeholder="غسالة" autocomplete="off" enterkeyhint="next" list="dlDevices"></div>' +
+      '<div class="cell rec"><span class="lbl">الإيصالة</span>' +
+        '<input class="in num rec" type="text" inputmode="decimal" placeholder="0" enterkeyhint="next"></div>' +
+      '<div class="cell mat"><span class="lbl">المستلزمات</span>' +
+        '<input class="in num mat" type="text" inputmode="decimal" placeholder="0" enterkeyhint="next"></div>' +
+      '<div class="cell prof"><span class="lbl">الكسب</span><output class="profit">0</output></div>' +
+      '<div class="cell rem"><span class="lbl">الباقي</span>' +
+        '<input class="in num rem" type="text" inputmode="decimal" placeholder="0" enterkeyhint="done"></div>' +
+      '<button class="del" type="button" aria-label="حذف السطر">×</button>';
+
+    el.querySelector('.rownum').textContent = idx + 1;
+    el.querySelector('input.name').value = row.customer || '';
+    el.querySelector('input.phone').value = row.phone || '';
+    el.querySelector('input.device').value = row.device || '';
+    el.querySelector('input.rec').value = row.rec || '';
+    el.querySelector('input.mat').value = row.mat || '';
+    el.querySelector('input.rem').value = row.rem || '';
+    paintProfit(el, row);
+    return el;
+  }
+
+  function paintProfit(rowEl, row) {
+    var p = num(row.rec) - num(row.mat);
+    var out = rowEl.querySelector('.profit');
+    out.textContent = fmt(p);
+    if (p < 0) out.classList.add('neg'); else out.classList.remove('neg');
+  }
+
+  function refreshSuggestions() {
+    var names = {}, devices = {};
+    for (var k in store.days) {
+      if (!Object.prototype.hasOwnProperty.call(store.days, k)) continue;
+      var rows = store.days[k].rows || [];
+      for (var i = 0; i < rows.length; i++) {
+        var c = (rows[i].customer || '').trim();
+        var dv = (rows[i].device || '').trim();
+        if (c.length > 1) names[c] = 1;
+        if (dv.length > 1) devices[dv] = 1;
+      }
+    }
+    function fill(el, obj) {
+      var keys = Object.keys(obj).sort().slice(0, 120);
+      el.innerHTML = keys.map(function (n) {
+        var o = document.createElement('option');
+        o.value = n;
+        return o.outerHTML;
+      }).join('');
+    }
+    fill(document.getElementById('dlNames'), names);
+    fill(document.getElementById('dlDevices'), devices);
+  }
+
+  function renderAll() {
+    var d = getDay(curDate);
+    var rows = d ? d.rows : [];
+    rowsEl.innerHTML = '';
+
+    if (!rows.length) {
+      var e = document.createElement('div');
+      e.className = 'empty';
+      e.innerHTML = 'مفيش سطور في اليوم ده لسه.<br><b>اضغط «إضافة سطر جديد»</b> وابدأ تكتب اسم العميل.';
+      rowsEl.appendChild(e);
+    } else {
+      rows.forEach(function (row, i) {
+        rowsEl.appendChild(buildRowEl(row, i));
+      });
+    }
+    updateTotals();
+    refreshSuggestions();
+  }
+
+  function updateTotals() {
+    var d = getDay(curDate);
+    var rows = d ? d.rows : [];
+    var sr = 0, sm = 0, sp = 0, srem = 0;
+    rows.forEach(function (r) {
+      var rec = num(r.rec), mat = num(r.mat);
+      sr += rec; sm += mat; sp += rec - mat; srem += num(r.rem);
+    });
+    document.getElementById('sumRec').textContent = fmt(sr);
+    document.getElementById('sumMat').textContent = fmt(sm);
+    document.getElementById('sumProf').textContent = fmt(sp);
+    document.getElementById('sumRem').textContent = fmt(srem);
+    document.getElementById('rowCount').textContent = rows.length;
+  }
+
+  function findRow(id) {
+    var d = getDay(curDate);
+    if (!d) return null;
+    for (var i = 0; i < d.rows.length; i++) if (d.rows[i].id === id) return d.rows[i];
+    return null;
+  }
+
+  /* ---------------- day navigation ---------------- */
+  function setDate(s, silent) {
+    curDate = s;
+    try { localStorage.setItem(CURKEY, s); } catch (e) {}
+    dateEl.value = s;
+    dateLabelEl.textContent = prettyDate(s);
+    var d = getDay(s);
+    sheetNoEl.value = d ? d.no : nextSheetNo();
+    renderAll();
+    if (!silent) { /* no-op */ }
+  }
+
+  function shiftDay(n) {
+    var d = parseDate(curDate);
+    d.setDate(d.getDate() + n);
+    setDate(dateStrOf(d));
+  }
+
+  /* ---------------- row actions ---------------- */
+  function addRow(focus) {
+    var d = ensureDay();
+    var row = { id: uid(), customer: '', phone: '', device: '', rec: '', mat: '', rem: '' };
+    d.rows.push(row);
+    saveStore();
+    renderAll();
+    var el = rowsEl.querySelector('.row[data-id="' + row.id + '"]');
+    if (el) {
+      if (focus !== false) {
+        var inp = el.querySelector('input.name');
+        if (inp) inp.focus();
+      }
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+    return row;
+  }
+
+  function deleteRow(id) {
+    var d = getDay(curDate);
+    if (!d) return;
+    for (var i = 0; i < d.rows.length; i++) {
+      if (d.rows[i].id === id) {
+        lastDeleted = { index: i, row: d.rows[i], date: curDate };
+        d.rows.splice(i, 1);
+        saveStore();
+        renderAll();
+        toast('تم حذف السطر', 'تراجع', function () {
+          if (!lastDeleted) return;
+          var dd = getDay(lastDeleted.date);
+          if (!dd) { dd = store.days[lastDeleted.date] = { no: nextSheetNo(), rows: [] }; }
+          dd.rows.splice(Math.min(lastDeleted.index, dd.rows.length), 0, lastDeleted.row);
+          saveStore();
+          if (lastDeleted.date === curDate) renderAll();
+          lastDeleted = null;
+        });
+        return;
+      }
+    }
+  }
+
+  /* ---------------- events ---------------- */
+  rowsEl.addEventListener('input', function (e) {
+    var inp = e.target;
+    if (!inp || !inp.classList || !inp.classList.contains('in')) return;
+    var rowEl = inp.closest('.row');
+    if (!rowEl) return;
+    var row = findRow(rowEl.dataset.id);
+    if (!row) return;
+
+    if (inp.classList.contains('num')) {
+      var cleaned = cleanNum(inp.value);
+      if (cleaned !== inp.value) inp.value = cleaned;
+    }
+    if (inp.classList.contains('name')) row.customer = inp.value;
+    else if (inp.classList.contains('phone')) row.phone = inp.value;
+    else if (inp.classList.contains('device')) row.device = inp.value;
+    else if (inp.classList.contains('rec')) row.rec = inp.value;
+    else if (inp.classList.contains('mat')) row.mat = inp.value;
+    else if (inp.classList.contains('rem')) row.rem = inp.value;
+
+    paintProfit(rowEl, row);
+    updateTotals();
+    saveSoon();
+  });
+
+  rowsEl.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    var inp = e.target;
+    if (!inp || !inp.classList || !inp.classList.contains('in')) return;
+    e.preventDefault();
+    var rowEl = inp.closest('.row');
+    if (!rowEl) return;
+    var inputs = Array.prototype.slice.call(rowEl.querySelectorAll('.in'));
+    var i = inputs.indexOf(inp);
+    if (i >= 0 && i < inputs.length - 1) {
+      inputs[i + 1].focus();
+      inputs[i + 1].select && inputs[i + 1].select();
+    } else {
+      addRow();
+    }
+  });
+
+  rowsEl.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('.del') : null;
+    if (!btn) return;
+    var rowEl = btn.closest('.row');
+    if (!rowEl) return;
+    var id = rowEl.dataset.id;
+    if (pendingDel !== id) {
+      pendingDel = id;
+      btn.classList.add('arm');
+      btn.textContent = 'تأكيد';
+      setTimeout(function () {
+        if (pendingDel === id) {
+          pendingDel = null;
+          btn.classList.remove('arm');
+          btn.textContent = '×';
+        }
+      }, 3500);
+      return;
+    }
+    pendingDel = null;
+    deleteRow(id);
+  });
+
+  document.getElementById('addBtn').addEventListener('click', function () { addRow(); });
+  document.getElementById('prevDay').addEventListener('click', function () { shiftDay(-1); });
+  document.getElementById('nextDay').addEventListener('click', function () { shiftDay(1); });
+  document.getElementById('todayBtn').addEventListener('click', function () { setDate(todayStr()); });
+
+  dateEl.addEventListener('change', function () {
+    if (dateEl.value) setDate(dateEl.value);
+  });
+
+  sheetNoEl.addEventListener('input', function () {
+    sheetNoEl.value = toLatinDigits(sheetNoEl.value).replace(/[^\d]/g, '').slice(0, 6);
+  });
+  sheetNoEl.addEventListener('change', function () {
+    var d = ensureDay();
+    d.no = sheetNoEl.value ? parseInt(sheetNoEl.value, 10) : nextSheetNo();
+    saveStore();
+  });
+
+  /* ---------------- backup / restore ---------------- */
+  document.getElementById('backupBtn').addEventListener('click', function () {
+    try {
+      var blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'electro-accounts-' + todayStr() + '.json';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () {
+        URL.revokeObjectURL(a.href);
+        a.remove();
+      }, 2500);
+      toast('تم تنزيل النسخة الاحتياطية');
+    } catch (e) {
+      toast('تعذّر إنشاء النسخة الاحتياطية');
+    }
+  });
+
+  var restoreFile = document.getElementById('restoreFile');
+  document.getElementById('restoreBtn').addEventListener('click', function () {
+    restoreFile.value = '';
+    restoreFile.click();
+  });
+  restoreFile.addEventListener('change', function () {
+    var f = restoreFile.files && restoreFile.files[0];
+    if (!f) return;
+    var fr = new FileReader();
+    fr.onload = function () {
+      try {
+        var p = JSON.parse(String(fr.result));
+        if (!p || !p.days || typeof p.days !== 'object') throw new Error('bad');
+        if (!confirm('هيتم استبدال البيانات الحالية بالنسخة الاحتياطية. متأكد؟')) return;
+        store = { days: p.days };
+        saveStore();
+        setDate(curDate, true);
+        toast('تم استعادة النسخة الاحتياطية');
+      } catch (e) {
+        toast('الملف مش نسخة احتياطية صحيحة');
+      }
+    };
+    fr.readAsText(f);
+  });
+
+  /* ---------------- boot ---------------- */
+  loadStore();
+  var savedCur = null;
+  try { savedCur = localStorage.getItem(CURKEY); } catch (e) {}
+  setDate(savedCur || todayStr(), true);
+
+  setTimeout(function () {
+    var sp = document.getElementById('splash');
+    if (!sp) return;
+    sp.classList.add('hide');
+    setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 500);
+  }, 1500);
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
