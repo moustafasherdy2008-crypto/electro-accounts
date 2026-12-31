@@ -72,7 +72,7 @@
   .headlabel{font-size:11px; letter-spacing:.12em; color:var(--muted); display:block;}
   .datehead{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;}
   .datenav{display:flex; align-items:center; gap:6px; min-width:0;}
-  input[type=date]{
+  input[type=date],input[type=month]{
     flex:1 1 auto; min-width:0; width:100%;
     font-family:inherit; font-size:15px; color:var(--ink); background:#fff;
     border:1px solid #dcd6c6; border-radius:10px; padding:8px 8px; min-height:40px;
@@ -174,6 +174,39 @@
   #toast.show{opacity:1; transform:translate(-50%,0); pointer-events:auto;}
   #toast button{background:none; border:none; color:#7fd7ef; font-family:inherit;
     font-size:13px; font-weight:800; cursor:pointer; padding:0;}
+  /* ---------- view tabs ---------- */
+  .tabs{display:flex; gap:8px; padding:10px 12px; background:#f3efe4; border-bottom:1px solid var(--line);}
+  .tab{flex:1 1 0; min-height:44px; border:1px solid #dcd6c6; background:#fff; color:#54646f;
+    font-family:inherit; font-size:14.5px; font-weight:800; border-radius:10px; cursor:pointer;}
+  .tab.on{background:linear-gradient(180deg,#12a4c0,#0b7d93); color:#fff; border-color:#0b7d93;
+    box-shadow:0 6px 16px rgba(11,125,147,.35);}
+  /* ---------- month summary ---------- */
+  [hidden]{display:none !important}
+  .mhead{padding:12px 14px; border-bottom:2px solid var(--ink);}
+  .mstats{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:12px 10px;
+    background:#f6f2e7; border-bottom:1px solid var(--line);}
+  .mstat{background:#fff; border:1px solid #e4dfd2; border-radius:12px; padding:9px 10px; min-width:0;}
+  .mstat .k{display:block; font-size:11px; color:var(--muted); line-height:1.35; margin-bottom:5px;}
+  .mstat .v{display:block; font-size:17px; font-weight:800; font-variant-numeric:tabular-nums; color:var(--ink);}
+  .mstat .v.good{color:var(--good)}
+  .mstat .v.bad{color:var(--bad)}
+  .mstat .sub{display:block; font-size:10.5px; color:var(--muted); margin-top:3px;}
+  .mstat.paid{grid-column:1/-1; background:linear-gradient(180deg,#eaf7fb,#dff1f7); border-color:#bfe0ea;}
+  .mstat.paid .v{color:var(--accent)}
+  .mcols{display:none}
+  .mday{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px 8px; padding:11px 10px;
+    border-bottom:1px solid var(--line); align-items:end;}
+  .mday:nth-child(even){background:#fcfbf6}
+  .ddate{grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:8px;
+    font-size:13px; font-weight:800; color:#3b4a56;}
+  .dno{font-size:10.5px; font-weight:700; color:var(--muted); flex:0 0 auto;}
+  .dnum{display:flex; flex-direction:column; gap:4px; min-width:0; text-align:center;}
+  .dnum .lbl{font-size:9.5px; line-height:1.2; white-space:normal;}
+  .dnum b{font-size:14px; font-weight:800; font-variant-numeric:tabular-nums; color:var(--ink);
+    overflow:hidden; text-overflow:ellipsis; line-height:1.3;}
+  .dnum b.good{color:var(--good)}
+  .dnum b.bad{color:var(--bad)}
+  .dpad{display:none}
   /* ---------- wide screens: real ledger table ---------- */
   @media (min-width:880px){
     .sheethead{grid-template-columns:minmax(0,440px) auto; justify-content:space-between;}
@@ -184,6 +217,18 @@
     .row{grid-template-areas:"cust dev rec mat prof rem del"; align-items:center; padding:9px 10px;}
     .cell .lbl{display:none}
     .row .cell.cust{gap:6px}
+    .tabs{padding:12px 14px}
+    .tab{font-size:15px}
+    .mstats{grid-template-columns:repeat(4,minmax(0,1fr)); padding:14px}
+    .mstat.paid{grid-column:auto}
+    .mcols{display:grid; grid-template-columns:1.7fr 1.2fr .8fr .8fr .8fr .8fr 36px;
+      padding:9px 10px; background:#f3efe4; border-bottom:1px solid var(--line);
+      font-size:12px; font-weight:700; color:#5c6b78;}
+    .mday{grid-template-columns:1.7fr 1.2fr .8fr .8fr .8fr .8fr 36px; align-items:center; padding:9px 10px;}
+    .ddate{grid-column:auto}
+    .dno{display:none}
+    .dpad{display:block}
+    .dnum .lbl{display:none}
   }
 </style>
 </head>
@@ -209,6 +254,11 @@
 </div>
 
 <main class="sheet">
+  <div class="tabs">
+    <button class="tab on" id="tabDay" type="button">اليوم</button>
+    <button class="tab" id="tabMonth" type="button">ملخص الشهر</button>
+  </div>
+  <div id="dayView">
   <div class="sheethead">
     <div class="datebox">
       <div class="datehead">
@@ -253,6 +303,53 @@
     <div class="cell prof"><span class="lbl">الكسب</span><b id="sumProf">0</b></div>
     <div class="cell rem"><span class="lbl">الباقي</span><b id="sumRem">0</b></div>
   </div>
+  </div><!-- /dayView -->
+
+  <section id="monthView" hidden>
+    <div class="mhead">
+      <div class="datehead">
+        <label class="headlabel" for="monthPick">الشهر</label>
+        <button class="ghostbtn" id="thisMonthBtn" type="button">الشهر الحالي</button>
+      </div>
+      <div class="datenav">
+        <button class="iconbtn" id="prevMonth" type="button" aria-label="الشهر السابق">›</button>
+        <input type="month" id="monthPick">
+        <button class="iconbtn" id="nextMonth" type="button" aria-label="الشهر التالي">‹</button>
+      </div>
+      <div class="datelabel" id="monthLabel"></div>
+    </div>
+
+    <div class="mstats">
+      <div class="mstat"><span class="k">عدد الأجهزة</span><span class="v" id="mDev">0</span></div>
+      <div class="mstat"><span class="k">عدد العملاء</span><span class="v" id="mCust">0</span></div>
+      <div class="mstat"><span class="k">إجمالي الإيصالات</span><span class="v" id="mRec">0</span></div>
+      <div class="mstat"><span class="k">المستلزمات</span><span class="v" id="mMat">0</span></div>
+      <div class="mstat"><span class="k">الكسب</span><span class="v good" id="mProf">0</span></div>
+      <div class="mstat"><span class="k">الباقي على العملاء</span><span class="v" id="mRem">0</span></div>
+      <div class="mstat paid"><span class="k">الفلوس اللي دخلت فعلاً</span><span class="v" id="mPaid">0</span><span class="sub">الإيصالات − الباقي</span></div>
+    </div>
+
+    <div class="mcols">
+      <div>اليوم</div>
+      <div>أجهزة</div>
+      <div>الإيصالات</div>
+      <div>المستلزمات</div>
+      <div>الكسب</div>
+      <div>الباقي</div>
+      <div></div>
+    </div>
+
+    <div id="mDays"></div>
+
+    <div class="row totals">
+      <div class="cell cust"><div class="totlabel">إجمالي الشهر</div><div class="totcount"><span id="mDayCount">0</span> يوم</div></div>
+      <div class="cell dev"><div class="totcount"><span id="mDevTotal">0</span> جهاز</div></div>
+      <div class="cell rec"><span class="lbl">الإيصالات</span><b id="mRecTotal">0</b></div>
+      <div class="cell mat"><span class="lbl">المستلزمات</span><b id="mMatTotal">0</b></div>
+      <div class="cell prof"><span class="lbl">الكسب</span><b id="mProfTotal">0</b></div>
+      <div class="cell rem"><span class="lbl">الباقي</span><b id="mRemTotal">0</b></div>
+    </div>
+  </section>
 </main>
 
 <div class="addbar">
@@ -699,11 +796,166 @@
     fr.readAsText(f);
   });
 
+  /* ---------------- month summary ---------------- */
+  var VIEWKEY = 'em_ledger_view';
+  var monthViewEl = document.getElementById('monthView');
+  var dayViewEl = document.getElementById('dayView');
+  var tabDayEl = document.getElementById('tabDay');
+  var tabMonthEl = document.getElementById('tabMonth');
+  var monthPickEl = document.getElementById('monthPick');
+  var monthLabelEl = document.getElementById('monthLabel');
+  var mDaysEl = document.getElementById('mDays');
+  var addBarEl = document.querySelector('.addbar');
+  var curMonthStr = null;
+
+  function monthStrOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
+
+  function prettyMonth(m) {
+    try {
+      return parseDate(m + '-01').toLocaleDateString('ar-EG-u-nu-latn',
+        { month: 'long', year: 'numeric' });
+    } catch (e) { return m; }
+  }
+
+  function dayLabel(k) {
+    try {
+      return parseDate(k).toLocaleDateString('ar-EG-u-nu-latn',
+        { weekday: 'long', day: 'numeric', month: 'long' });
+    } catch (e) { return k; }
+  }
+
+  function monthStats(m) {
+    var keys = Object.keys(store.days).filter(function (k) { return k.slice(0, 7) === m; }).sort();
+    var out = { days: [], devices: 0, customers: 0, rec: 0, mat: 0, prof: 0, rem: 0, paid: 0 };
+    var custs = {};
+    keys.forEach(function (k) {
+      var day = store.days[k] || {};
+      var rows = day.rows || [];
+      var agg = { date: k, no: day.no, devices: 0, rec: 0, mat: 0, prof: 0, rem: 0 };
+      rows.forEach(function (r) {
+        var rec = num(r.rec), mat = num(r.mat);
+        var filled = (r.customer || '').trim() || (r.device || '').trim() ||
+          String(r.rec == null ? '' : r.rec).trim() ||
+          String(r.mat == null ? '' : r.mat).trim() ||
+          String(r.rem == null ? '' : r.rem).trim();
+        if (!filled) return;
+        agg.devices += 1;
+        agg.rec += rec;
+        agg.mat += mat;
+        agg.prof += rec - mat;
+        agg.rem += num(r.rem);
+        var c = (r.customer || '').trim();
+        if (c) custs[c] = 1;
+      });
+      if (!agg.devices) return;
+      out.days.push(agg);
+      out.devices += agg.devices;
+      out.rec += agg.rec;
+      out.mat += agg.mat;
+      out.prof += agg.prof;
+      out.rem += agg.rem;
+    });
+    out.customers = Object.keys(custs).length;
+    out.paid = out.rec - out.rem;
+    return out;
+  }
+
+  function renderMonth() {
+    if (!curMonthStr) return;
+    var s = monthStats(curMonthStr);
+    monthLabelEl.textContent = prettyMonth(curMonthStr);
+    if (monthPickEl.value !== curMonthStr) monthPickEl.value = curMonthStr;
+
+    document.getElementById('mDev').textContent = s.devices;
+    document.getElementById('mCust').textContent = s.customers;
+    document.getElementById('mRec').textContent = fmt(s.rec);
+    document.getElementById('mMat').textContent = fmt(s.mat);
+    var profEl = document.getElementById('mProf');
+    profEl.textContent = fmt(s.prof);
+    profEl.className = s.prof < 0 ? 'v bad' : 'v good';
+    document.getElementById('mRem').textContent = fmt(s.rem);
+    document.getElementById('mPaid').textContent = fmt(s.paid);
+
+    document.getElementById('mDayCount').textContent = s.days.length;
+    document.getElementById('mDevTotal').textContent = s.devices;
+    document.getElementById('mRecTotal').textContent = fmt(s.rec);
+    document.getElementById('mMatTotal').textContent = fmt(s.mat);
+    document.getElementById('mProfTotal').textContent = fmt(s.prof);
+    document.getElementById('mRemTotal').textContent = fmt(s.rem);
+
+    if (!s.days.length) {
+      mDaysEl.innerHTML = '<div class="empty">مفيش سطور في الشهر ده لسه.<br>' +
+        '<b>افتح صفحة اليوم</b> وسجّل الأجهزة الأول.</div>';
+      return;
+    }
+
+    var html = '';
+    s.days.forEach(function (d) {
+      html += '<div class="mday">' +
+        '<div class="ddate"><span>' + dayLabel(d.date) + '</span>' +
+          (d.no ? '<span class="dno">No ' + d.no + '</span>' : '') + '</div>' +
+        '<div class="dnum"><span class="lbl">أجهزة</span><b>' + d.devices + '</b></div>' +
+        '<div class="dnum"><span class="lbl">الإيصالات</span><b>' + fmt(d.rec) + '</b></div>' +
+        '<div class="dnum"><span class="lbl">المستلزمات</span><b>' + fmt(d.mat) + '</b></div>' +
+        '<div class="dnum"><span class="lbl">الكسب</span><b class="' +
+          (d.prof < 0 ? 'bad' : 'good') + '">' + fmt(d.prof) + '</b></div>' +
+        '<div class="dnum"><span class="lbl">الباقي</span><b>' + fmt(d.rem) + '</b></div>' +
+        '<div class="dpad"></div>' +
+      '</div>';
+    });
+    mDaysEl.innerHTML = html;
+  }
+
+  function setMonth(m) {
+    curMonthStr = m;
+    monthPickEl.value = m;
+    renderMonth();
+  }
+
+  function shiftMonth(n) {
+    var p = curMonthStr.split('-');
+    setMonth(monthStrOf(new Date(+p[0], (+p[1]) - 1 + n, 1)));
+  }
+
+  function setView(v, silent) {
+    var isMonth = (v === 'month');
+    dayViewEl.hidden = isMonth;
+    monthViewEl.hidden = !isMonth;
+    tabDayEl.classList.toggle('on', !isMonth);
+    tabMonthEl.classList.toggle('on', isMonth);
+    if (addBarEl) addBarEl.style.display = isMonth ? 'none' : '';
+    if (isMonth) renderMonth();
+    if (!silent) {
+      try { localStorage.setItem(VIEWKEY, v); } catch (e) {}
+      window.scrollTo(0, 0);
+    }
+  }
+
+  tabDayEl.addEventListener('click', function () { setView('day'); });
+  tabMonthEl.addEventListener('click', function () {
+    setMonth(curDate ? curDate.slice(0, 7) : todayStr().slice(0, 7));
+    setView('month');
+  });
+  document.getElementById('prevMonth').addEventListener('click', function () { shiftMonth(-1); });
+  document.getElementById('nextMonth').addEventListener('click', function () { shiftMonth(1); });
+  document.getElementById('thisMonthBtn').addEventListener('click', function () {
+    setMonth(todayStr().slice(0, 7));
+  });
+  monthPickEl.addEventListener('change', function () {
+    if (/^\d{4}-\d{2}$/.test(monthPickEl.value)) setMonth(monthPickEl.value);
+  });
+
   /* ---------------- boot ---------------- */
   loadStore();
   var savedCur = null;
   try { savedCur = localStorage.getItem(CURKEY); } catch (e) {}
   setDate(savedCur || todayStr(), true);
+
+  curMonthStr = (curDate || todayStr()).slice(0, 7);
+  setMonth(curMonthStr);
+  var savedView = null;
+  try { savedView = localStorage.getItem(VIEWKEY); } catch (e) {}
+  setView(savedView === 'month' ? 'month' : 'day', true);
 
   setTimeout(function () {
     var sp = document.getElementById('splash');
